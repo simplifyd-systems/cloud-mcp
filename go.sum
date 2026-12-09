@@ -14,6 +14,8 @@ github.com/segmentio/encoding v0.5.4 h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfv
 github.com/segmentio/encoding v0.5.4/go.mod h1:HS1ZKa3kSN32ZHVZ7ZLPLXWvOVIiZtyJnO1gPH1sKt0=
 github.com/simplifyd-systems/cloud-go-sdk v0.1.42 h1:bDCFAWmEC8FEHUJwiNLRwv1Oj06TAdMpudhxuVySNFA=
 github.com/simplifyd-systems/cloud-go-sdk v0.1.42/go.mod h1:xGZcsclaGrheCfJCnZyQEynoPBpaPhpuIatM4QzSf20=
+github.com/simplifyd-systems/cloud-go-sdk v0.1.44-0.20261209092230-47de11ce4372 h1:pbqN5Ayk8j8vF3OKJ5Uxd1Ltxvzhr7r7a+CXPvinwZo=
+github.com/simplifyd-systems/cloud-go-sdk v0.1.44-0.20261209092230-47de11ce4372/go.mod h1:xGZcsclaGrheCfJCnZyQEynoPBpaPhpuIatM4QzSf20=
 github.com/yosida95/uritemplate/v3 v3.0.2 h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=
 github.com/yosida95/uritemplate/v3 v3.0.2/go.mod h1:ILOh0sOhIJR3+L/8afwt/kE++YT040gmv5BQTMR2HP4=
 golang.org/x/oauth2 v0.35.0 h1:Mv2mzuHuZuY2+bkyWXIHMfhNdJAdwW3FuWeCPYN5GVQ=
