@@ -30,7 +30,7 @@ type gatewayRouteArgs struct {
 	BackendPort    uint   `json:"backend_port,omitempty"    jsonschema:"The backend service's port; not needed for a static site"`
 	ExternalURL    string `json:"external_url,omitempty"    jsonschema:"A server outside the platform, e.g. https://api.example.com or http://203.0.113.10:8080: a public IP address or hostname, an optional port, no path. The server gets the visitor's Host unchanged, the gateway's own domain; over https:// its certificate must be valid for that domain, as when the domain points straight at it. Give this or backend_service, not both."`
 	StripPrefix    bool   `json:"strip_prefix,omitempty"    jsonschema:"Remove the path prefix before forwarding"`
-	Priority       int    `json:"priority,omitempty"        jsonschema:"Order among overlapping prefixes; lower is matched first"`
+	Priority       int    `json:"priority,omitempty"        jsonschema:"Stored with the route; the longest matching prefix wins regardless"`
 }
 
 type updateGatewayRouteArgs struct {
