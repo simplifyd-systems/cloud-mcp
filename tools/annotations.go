@@ -19,7 +19,10 @@ import (
 
 // readOnlyTools only read. Calling one changes nothing a person would notice.
 var readOnlyTools = toolSet(
+	"get-gateway-zerodata-user-usage",
 	"get-service-zerodata",
+	"list-gateway-zerodata-keys",
+	"list-gateway-zerodata-users",
 	"list-gateway-routes",
 	"get-deployment",
 	"get-deployment-logs",
@@ -78,6 +81,7 @@ var readOnlyTools = toolSet(
 // be undone afterwards: a restored value is still one that was overwritten.
 var destructiveTools = toolSet(
 	"delete-gateway-route",
+	"revoke-gateway-zerodata-key",
 	"set-gateway-zerodata-headers", // turning off drops headers a backend may count on
 	"set-service-zerodata",         // moves every custom domain off or onto the zero-rated edge
 	"update-gateway-route",         // replaces the route's target
@@ -131,6 +135,7 @@ var destructiveTools = toolSet(
 // additiveTools write, but only add or change something without losing what
 // was there: creating a resource, staging a change, or renaming.
 var additiveTools = toolSet(
+	"create-gateway-zerodata-key",
 	"add-gateway-route", // takes effect only on deploy
 	"add-dns-record",
 	"add-dns-zone",
@@ -280,6 +285,7 @@ func RegisterAll(s *mcp.Server, local bool) {
 	RegisterBucketTools(s)
 	RegisterDomainVerificationTools(s)
 	RegisterGatewayTools(s)
+	RegisterZeroDataTokenTools(s)
 	RegisterVideoTools(s, local)
 	RegisterEmailTools(s)
 	RegisterDomainTools(s, local)

@@ -31,6 +31,7 @@ type gatewayRouteArgs struct {
 	ExternalURL    string `json:"external_url,omitempty"    jsonschema:"A server outside the platform, e.g. https://api.example.com or http://203.0.113.10:8080: a public IP address or hostname, an optional port, no path. The server gets the visitor's Host unchanged, the gateway's own domain; over https:// its certificate must be valid for that domain, as when the domain points straight at it. Give this or backend_service, not both."`
 	StripPrefix    bool   `json:"strip_prefix,omitempty"    jsonschema:"Remove the path prefix before forwarding"`
 	Priority       int    `json:"priority,omitempty"        jsonschema:"Stored with the route; the longest matching prefix wins regardless"`
+	ZeroDataToken  string `json:"zerodata_token,omitempty"  jsonschema:"#Zerodata tokens: off, optional (count each signed-in user's data) or required (also refuse zero-rated requests without a valid token, with a 401). Needs the gateway to have a signing key (create-gateway-zerodata-key). Left out, a new route is off and an updated one keeps its setting."`
 }
 
 type updateGatewayRouteArgs struct {
@@ -69,13 +70,19 @@ var routeBlockedReasons = map[string]string{
 // backend service name to its slug.
 func routeInput(ctx context.Context, api *cloud.Client, a gatewayRouteArgs) (cloud.GatewayRouteInput, string) {
 	in := cloud.GatewayRouteInput{
-		PathPrefix:  strings.TrimSpace(a.PathPrefix),
-		BackendPort: a.BackendPort,
-		ExternalURL: strings.TrimSpace(a.ExternalURL),
-		StripPrefix: a.StripPrefix,
-		Priority:    a.Priority,
+		PathPrefix:    strings.TrimSpace(a.PathPrefix),
+		BackendPort:   a.BackendPort,
+		ExternalURL:   strings.TrimSpace(a.ExternalURL),
+		StripPrefix:   a.StripPrefix,
+		Priority:      a.Priority,
+		ZeroDataToken: strings.ToLower(strings.TrimSpace(a.ZeroDataToken)),
 	}
 	backend := strings.TrimSpace(a.BackendService)
+	switch in.ZeroDataToken {
+	case "", cloud.ZeroDataTokenOff, cloud.ZeroDataTokenOptional, cloud.ZeroDataTokenRequired:
+	default:
+		return in, "zerodata_token must be off, optional or required"
+	}
 	switch {
 	case in.PathPrefix == "":
 		return in, "path_prefix is required, e.g. / or /api"
@@ -230,7 +237,8 @@ func RegisterGatewayTools(s *mcp.Server) {
 	addTool(s, &mcp.Tool{
 		Name: "update-gateway-route",
 		Description: "Replace every setting of an HTTP gateway route: give all the fields it should have, as for " +
-			"add-gateway-route. Takes effect when the gateway is deployed with deploy-service.",
+			"add-gateway-route, except zerodata_token, which is kept when left out. Takes effect when the gateway is " +
+			"deployed with deploy-service.",
 	}, handleUpdateGatewayRoute)
 	addTool(s, &mcp.Tool{
 		Name:        "delete-gateway-route",

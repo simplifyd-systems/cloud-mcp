@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0
-	github.com/simplifyd-systems/cloud-go-sdk v0.1.44-0.20261209093840-6716f393f832
+	github.com/simplifyd-systems/cloud-go-sdk v0.1.44-0.20261209105257-575800389b47
 )
 
 require (
