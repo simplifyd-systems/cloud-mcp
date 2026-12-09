@@ -19,6 +19,11 @@ import (
 
 // readOnlyTools only read. Calling one changes nothing a person would notice.
 var readOnlyTools = toolSet(
+	"get-gateway-zerodata-user-usage",
+	"get-service-zerodata",
+	"list-gateway-zerodata-keys",
+	"list-gateway-zerodata-users",
+	"list-gateway-routes",
 	"get-deployment",
 	"get-deployment-logs",
 	"get-domain",
@@ -75,8 +80,13 @@ var readOnlyTools = toolSet(
 // belongs here if it can lose something the person had, even when the loss can
 // be undone afterwards: a restored value is still one that was overwritten.
 var destructiveTools = toolSet(
-	"add-service-variable", // replaces an existing variable's value
-	"add-workspace-member", // can send an invitation email
+	"delete-gateway-route",
+	"revoke-gateway-zerodata-key",
+	"set-gateway-zerodata-headers", // turning off drops headers a backend may count on
+	"set-service-zerodata",         // moves every custom domain off or onto the zero-rated edge
+	"update-gateway-route",         // replaces the route's target
+	"add-service-variable",         // replaces an existing variable's value
+	"add-workspace-member",         // can send an invitation email
 	"approve-service-changeset",
 	"check-dns-zone",         // activates the zone and can replace its served DNS records
 	"configure-mysql-backup", // an empty frequency turns backups off
@@ -125,6 +135,8 @@ var destructiveTools = toolSet(
 // additiveTools write, but only add or change something without losing what
 // was there: creating a resource, staging a change, or renaming.
 var additiveTools = toolSet(
+	"create-gateway-zerodata-key",
+	"add-gateway-route", // takes effect only on deploy
 	"add-dns-record",
 	"add-dns-zone",
 	"add-email-domain",
@@ -165,6 +177,7 @@ var additiveTools = toolSet(
 // acts only on resources the caller's workspace owns. ChatGPT's review rejects
 // a tool marked closed-world that does any of these.
 var openWorldTools = toolSet(
+	"set-service-zerodata", // rewrites the custom domains' public DNS
 	"add-dns-record",
 	"add-dns-zone",
 	"add-bucket-domain",
@@ -271,6 +284,8 @@ func RegisterAll(s *mcp.Server, local bool) {
 	RegisterStaticSiteTools(s, local)
 	RegisterBucketTools(s)
 	RegisterDomainVerificationTools(s)
+	RegisterGatewayTools(s)
+	RegisterZeroDataTokenTools(s)
 	RegisterVideoTools(s, local)
 	RegisterEmailTools(s)
 	RegisterDomainTools(s, local)
