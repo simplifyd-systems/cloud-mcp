@@ -79,6 +79,25 @@ func describeZone(z *cloud.DNSZone) string {
 		"delegates is removed after 14 days.", z.Name, z.Slug, strings.Join(z.Nameservers, " and "))
 }
 
+// delegationNote says where an active zone's domain points when it isn't only
+// here, or "" when there is nothing to say.
+func delegationNote(z *cloud.DNSZone) string {
+	note := ""
+	switch z.Delegation.State {
+	case cloud.DNSDelegationPartial:
+		note = "Its nameservers are only partly Simplifyd Cloud's, so some visitors get other answers: "
+	case cloud.DNSDelegationElsewhere:
+		note = "Its nameservers are elsewhere, so what is hosted here isn't used: "
+	default:
+		return ""
+	}
+	note += strings.Join(z.Delegation.Nameservers, ", ") + "."
+	if z.Delegation.LostAt != nil {
+		note += fmt.Sprintf(" It has been like that since %s, and the zone is removed after 30 days of it.", z.Delegation.LostAt.UTC().Format("2006-01-02"))
+	}
+	return note
+}
+
 func describeRecord(r cloud.DNSRecord) string {
 	value := r.Value
 	if r.Priority != nil {
@@ -106,7 +125,11 @@ func handleListDNSZones(ctx context.Context, req *mcp.CallToolRequest, args work
 	var b strings.Builder
 	for i := range list.Zones {
 		z := &list.Zones[i]
-		fmt.Fprintf(&b, "- %s: %s (id %s)\n", z.Name, z.Status, z.Slug)
+		fmt.Fprintf(&b, "- %s: %s (id %s)", z.Name, z.Status, z.Slug)
+		if note := delegationNote(z); note != "" && z.Status == cloud.DNSZoneActive {
+			b.WriteString(". " + note)
+		}
+		b.WriteByte('\n')
 	}
 	fmt.Fprintf(&b, "\nNameservers: %s", strings.Join(list.Nameservers, ", "))
 	return text(b.String()), nil, nil

@@ -70,7 +70,8 @@ func newSDKClient(token string) *cloud.Client {
 		// listed as a command line in the user's session list.
 		cloud.WithUserAgent("edge-mcp/"+Version),
 		cloud.WithHTTPClient(&http.Client{
-			Timeout:   30 * time.Second,
+			// Looking into a GitHub repository can take the API 45 seconds.
+			Timeout:   time.Minute,
 			Transport: sharedTransport,
 		}),
 	)

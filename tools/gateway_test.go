@@ -107,7 +107,7 @@ func TestSetGatewayZeroDataHeaders(t *testing.T) {
 	res, _, _ := handleSetGatewayZeroDataHeaders(context.Background(), httpRequest("Bearer tok"),
 		setZeroDataArgs{Workspace: "ws", Project: "p", Env: "dev", Service: gwSlug, Enabled: true})
 	out := resultText(t, res)
-	if res.IsError || !strings.Contains(out, "X-ZeroData-Carrier") || !strings.Contains(out, `"headers": true`) {
+	if res.IsError || !strings.Contains(out, "X-Zerodata-Carrier") || !strings.Contains(out, `"headers": true`) {
 		t.Fatalf("headers: %s", out)
 	}
 	if len(*writes) != 1 || !strings.HasSuffix((*writes)[0], `/zerodata/headers {"enabled":true}`) {

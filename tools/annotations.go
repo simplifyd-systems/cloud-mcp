@@ -74,6 +74,23 @@ var readOnlyTools = toolSet(
 	"preview-registry-retention",
 	"quote-domain",
 	"search-domains",
+	"get-calls-usage",
+	"get-github-build-logs",
+	"get-github-build-price",
+	"get-notification-settings",
+	"get-service-firewall",
+	"get-service-sign-in",
+	"get-static-site-repository",
+	"get-workspace-balance",
+	"list-dns-networks",
+	"list-dns-policies",
+	"list-firewall-events",
+	"list-github-builds",
+	"list-github-repositories",
+	"detect-github-repository",
+	"list-sign-in-events",
+	"list-workspace-tokens",
+	"test-sign-in-provider",
 )
 
 // destructiveTools delete, overwrite, revoke access, or spend money. A tool
@@ -129,7 +146,25 @@ var destructiveTools = toolSet(
 	"update-registry-credential",
 	"update-service", // can replace or clear stored registry credentials
 	"update-service-config",
-	"update-service-volume", // renaming switches to a different volume
+	"update-service-volume",          // renaming switches to a different volume
+	"add-firewall-rule",              // can turn visitors away at once
+	"connect-static-site-repository", // the build replaces what the site serves
+	"delete-dns-policy",
+	"delete-firewall-rule",
+	"delete-workspace-token",
+	"disable-service-sign-in", // opens the service to anyone
+	"disconnect-static-site-repository",
+	"retry-github-build",   // a successful build replaces what is running
+	"rotate-calls-key",     // revokes the old key
+	"set-dns-policy",       // replaces the policy at that name, and can be charged for
+	"set-service-delivery", // redeploys the service
+	"set-service-notifications",
+	"set-service-sign-in",             // can lock visitors out
+	"set-static-site-domain-redirect", // the domain stops serving the site
+	"sign-out-service-visitors",
+	"update-firewall-rule",
+	"update-notification-settings",
+	"update-service-firewall", // can turn visitors away at once
 )
 
 // additiveTools write, but only add or change something without losing what
@@ -168,6 +203,12 @@ var additiveTools = toolSet(
 	"upload-video",
 	"verify-domain",       // records verification and puts the domain live
 	"verify-email-domain", // records verification and enables sending from the domain
+	"connect-github",      // only returns a link for the user to approve
+	"connect-townsquare",
+	"create-workspace-token",
+	"deploy-laravel-app",   // creates new services
+	"import-dns-zone-file", // existing records are kept
+	"move-domain",          // records the check, and can ask for a certificate
 )
 
 // openWorldTools reach beyond the caller's own workspace: they change what the
@@ -216,6 +257,27 @@ var openWorldTools = toolSet(
 	"update-domain", // changes the registrar's renewal and lock settings
 	"verify-domain", // looks the TXT record up in public DNS
 	"verify-email-domain",
+	"add-firewall-rule",              // changes who on the internet gets through
+	"connect-github",                 // links a GitHub account
+	"connect-static-site-repository", // builds from GitHub and publishes
+	"connect-townsquare",
+	"delete-dns-policy",
+	"delete-firewall-rule",
+	"deploy-laravel-app",       // builds from GitHub
+	"detect-github-repository", // reads the repository from GitHub
+	"disable-service-sign-in",
+	"disconnect-static-site-repository",
+	"import-dns-zone-file",
+	"list-github-repositories", // asks GitHub
+	"move-domain",              // looks the record up in public DNS
+	"retry-github-build",
+	"set-dns-policy",
+	"set-service-delivery",
+	"set-service-sign-in",
+	"set-static-site-domain-redirect",
+	"test-sign-in-provider", // contacts the provider
+	"update-firewall-rule",
+	"update-service-firewall",
 )
 
 func toolSet(names ...string) map[string]bool {
@@ -248,12 +310,15 @@ func annotate(t *mcp.Tool) {
 
 // titleWords spells out the words a plain capitalisation would get wrong.
 var titleWords = map[string]string{
-	"dns":      "DNS",
-	"env":      "environment",
-	"me":       "current user",
-	"mysql":    "MySQL",
-	"postgres": "Postgres",
-	"tcp":      "TCP",
+	"dns":        "DNS",
+	"env":        "environment",
+	"github":     "GitHub",
+	"laravel":    "Laravel",
+	"me":         "current user",
+	"mysql":      "MySQL",
+	"postgres":   "Postgres",
+	"tcp":        "TCP",
+	"townsquare": "Townsquare",
 }
 
 // toolTitle turns a tool name into the title clients show a person:
@@ -286,12 +351,20 @@ func RegisterAll(s *mcp.Server, local bool) {
 	RegisterDomainVerificationTools(s)
 	RegisterGatewayTools(s)
 	RegisterZeroDataTokenTools(s)
+	RegisterFirewallTools(s)
+	RegisterSignInTools(s)
+	RegisterCallsTools(s)
+	RegisterGitHubTools(s)
+	RegisterDeliveryTools(s)
+	RegisterDomainMoveTools(s)
 	RegisterVideoTools(s, local)
 	RegisterEmailTools(s)
 	RegisterDomainTools(s, local)
 	RegisterDNSTools(s)
+	RegisterDNSPolicyTools(s)
 	RegisterDeploymentTools(s)
 	RegisterTokenTools(s)
+	RegisterWorkspaceSettingsTools(s)
 	RegisterAlertTools(s)
 	RegisterMetricsTools(s)
 	RegisterTemplateTools(s)
