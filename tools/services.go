@@ -142,7 +142,7 @@ type createServiceArgs struct {
 	Project            string            `json:"project"      jsonschema:"Project slug or name"`
 	Env                string            `json:"env"          jsonschema:"Environment slug or name"`
 	Name               string            `json:"name"         jsonschema:"Service display name. A postgres service is always named Postgres, whatever is given here."`
-	Type               string            `json:"type"         jsonschema:"Service type: docker, postgres, mysql, redis, http_gateway, s3_bucket, static_site, or email. For static_site prefer the deploy-static-site tool, which creates and publishes in one call. An email service sends through Why.email; add a domain to it with add-email-domain before anything can be sent."`
+	Type               string            `json:"type"         jsonschema:"Service type: docker, postgres, mysql, redis, http_gateway, s3_bucket, static_site, email, or calls (Realtime Communication: voice and video calls; it takes only a name). For static_site prefer the deploy-static-site tool, which creates and publishes in one call. An email service sends through Why.email; add a domain to it with add-email-domain before anything can be sent."`
 	Image              string            `json:"image,omitempty"          jsonschema:"Docker image without tag (required for docker type, e.g. nginx)"`
 	Tag                string            `json:"tag,omitempty"            jsonschema:"Docker image tag (e.g. latest)"`
 	StorageGB          *uint64           `json:"storage_gb,omitempty"    jsonschema:"Storage in GB (required for postgres, mysql and redis types, 1-1000). For mysql this is per server: each server holds a full copy of the data."`
@@ -301,6 +301,8 @@ func handleCreateService(
 		in.StaticSite = &cloud.StaticSiteInput{Name: args.Name}
 	case cloud.ServiceTypeEmail:
 		in.Email = &cloud.EmailInput{Name: args.Name}
+	case cloud.ServiceTypeCalls:
+		in.Calls = &cloud.CallsInput{Name: args.Name}
 	}
 
 	svc, err := services(api, args.Workspace, args.Project, args.Env).Create(ctx, in)
@@ -317,9 +319,10 @@ type updateServiceArgs struct {
 	Project          string            `json:"project"                  jsonschema:"Project slug or name"`
 	Env              string            `json:"env"                      jsonschema:"Environment slug or name"`
 	Service          string            `json:"service"                  jsonschema:"Service slug or name"`
-	Action           string            `json:"action"                   jsonschema:"What to update: name, vcpus, replicas, memory, image, start_command, registry_credentials, clear_registry_credentials, readiness_probe, or delete_readiness_probe"`
+	Action           string            `json:"action"                   jsonschema:"What to update: name, vcpus, gpus, replicas, memory, image, start_command, registry_credentials, clear_registry_credentials, readiness_probe, or delete_readiness_probe"`
 	Name             string            `json:"name,omitempty"           jsonschema:"New service name (action: name)"`
 	VCPUs            uint              `json:"vcpus,omitempty"          jsonschema:"Number of virtual CPUs (action: vcpus)"`
+	GPUs             *uint             `json:"gpus,omitempty"           jsonschema:"action: gpus. GPUs for each replica of a Docker service; 0 removes them. Off until Simplifyd support turns GPUs on for the workspace."`
 	Replicas         uint              `json:"replicas,omitempty"       jsonschema:"action: replicas. Docker: number of replicas, 1-8. Postgres: number of instances, 1-3 — a primary plus standbys on separate servers that take over if it fails; more than 1 needs a funded workspace."`
 	Memory           uint              `json:"memory,omitempty"         jsonschema:"Memory in MiB (action: memory)"`
 	Image            string            `json:"image,omitempty"          jsonschema:"Docker image without tag, e.g. nginx (action: image)"`
@@ -389,6 +392,9 @@ func handleUpdateService(
 	if !ok {
 		return r, nil, nil
 	}
+	if args.Action == "gpus" && args.GPUs == nil {
+		return text("gpus is required for action gpus; 0 removes them"), nil, nil
+	}
 	if args.Action == "readiness_probe" {
 		if args.Probe == nil {
 			return text("probe is required for action readiness_probe"), nil, nil
@@ -420,6 +426,7 @@ func handleUpdateService(
 		Action:           args.Action,
 		Name:             args.Name,
 		VCPUs:            args.VCPUs,
+		GPUs:             args.GPUs,
 		Replicas:         args.Replicas,
 		Memory:           args.Memory,
 		Image:            args.Image,
@@ -1137,12 +1144,12 @@ func RegisterServiceTools(s *mcp.Server) {
 
 	addTool(s, &mcp.Tool{
 		Name:        "create-service",
-		Description: "Create a new service (docker, postgres, mysql, redis, http_gateway, s3_bucket, static_site, or email) in an environment. A mysql service may be seeded from a backup with mysql_restore_bucket and mysql_restore_path, and a postgres service from another Postgres service's backup archive with postgres_restore_from_service — both only at creation; an existing database cannot be restored into, so recovering one means creating a new service from its backups and moving traffic to it. Docker services may include readiness_probe to enable native rolling deployments from the first deploy. To publish an HTML/JS site, use deploy-static-site instead — it creates the site and uploads its files in one call.",
+		Description: "Create a new service (docker, postgres, mysql, redis, http_gateway, s3_bucket, static_site, email, or calls for Realtime Communication) in an environment. A mysql service may be seeded from a backup with mysql_restore_bucket and mysql_restore_path, and a postgres service from another Postgres service's backup archive with postgres_restore_from_service — both only at creation; an existing database cannot be restored into, so recovering one means creating a new service from its backups and moving traffic to it. Docker services may include readiness_probe to enable native rolling deployments from the first deploy. To publish an HTML/JS site, use deploy-static-site instead — it creates the site and uploads its files in one call.",
 	}, handleCreateService)
 
 	addTool(s, &mcp.Tool{
 		Name: "update-service",
-		Description: "Update one aspect of a service via its changeset: name, vcpus, replicas, memory, image, start_command, or readiness_probe; use delete_readiness_probe to remove readiness gating. A readiness probe enables zero-downtime rolling deploys; without one, each deploy stops the old version before starting the new one. Changes are staged and applied on the next deploy (or via approve-service-changeset). " +
+		Description: "Update one aspect of a service via its changeset: name, vcpus, gpus, replicas, memory, image, start_command, or readiness_probe; use delete_readiness_probe to remove readiness gating. A readiness probe enables zero-downtime rolling deploys; without one, each deploy stops the old version before starting the new one. Changes are staged and applied on the next deploy (or via approve-service-changeset). " +
 			"registry_credentials gives a Docker image service registry credentials of its own, used instead of the workspace's (see list-registry-credentials), and clear_registry_credentials returns it to the workspace's; both take effect on the service's next deploy. The password passes through this conversation, so prefer a read-only token scoped to pulling images.",
 	}, handleUpdateService)
 

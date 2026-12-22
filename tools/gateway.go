@@ -55,6 +55,11 @@ type setZeroDataArgs struct {
 	Enabled   bool   `json:"enabled"   jsonschema:"true to turn it on, false to turn it off"`
 }
 
+type setServiceZeroDataArgs struct {
+	setZeroDataArgs
+	Domain string `json:"domain,omitempty" jsonschema:"Switch only this custom domain. Left out, every one of the service's custom domains is switched."`
+}
+
 const deployGatewayStep = "call deploy-service for the gateway: route changes take effect on deploy"
 
 // routeBlockedReasons words GatewayRoute.Blocked for an agent to pass on.
@@ -184,10 +189,19 @@ func handleGetServiceZeroData(ctx context.Context, req *mcp.CallToolRequest, arg
 	return jsonText(v), nil, nil
 }
 
-func handleSetServiceZeroData(ctx context.Context, req *mcp.CallToolRequest, args setZeroDataArgs) (*mcp.CallToolResult, any, error) {
+func handleSetServiceZeroData(ctx context.Context, req *mcp.CallToolRequest, args setServiceZeroDataArgs) (*mcp.CallToolResult, any, error) {
 	api, r, ok := sdkFor(req)
 	if !ok {
 		return r, nil, nil
+	}
+	if names := requestedDomains(args.Domain, nil); len(names) > 0 {
+		v, err := services(api, args.Workspace, args.Project, args.Env).SetDomainZeroData(ctx, args.Service, names[0], args.Enabled)
+		if err != nil {
+			return apiErr("set #Zerodata for "+names[0], err), nil, nil
+		}
+		return jsonText(map[string]any{
+			"domain": v, "next_step": "nothing to do: the domain moves to its new edge by itself within a few minutes",
+		}), nil, nil
 	}
 	v, err := services(api, args.Workspace, args.Project, args.Env).SetZeroData(ctx, args.Service, args.Enabled)
 	if err != nil {
@@ -214,7 +228,7 @@ func handleSetGatewayZeroDataHeaders(ctx context.Context, req *mcp.CallToolReque
 		step = fmt.Sprintf("nothing to do: without a deploy, every request the gateway forwards carries %s (true or false) "+
 			"and %s (the visitor's mobile network, such as mtn_nigeria, or default). A visitor's own values are "+
 			"replaced; when a request can't be classified both are left out, so the backend should treat a missing "+
-			"header as unknown", cloud.ZeroDataZeroRatedHeader, cloud.ZeroDataCarrierHeader)
+			"header as unknown", cloud.ZeroDataTrafficHeader, cloud.ZeroDataCarrierHeader)
 	}
 	return jsonText(map[string]any{"zerodata": v, "next_step": step}), nil, nil
 }
@@ -252,13 +266,13 @@ func RegisterGatewayTools(s *mcp.Server) {
 	}, handleGetServiceZeroData)
 	addTool(s, &mcp.Tool{
 		Name: "set-service-zerodata",
-		Description: "Turn #Zerodata on or off for a service, moving every one of its custom domains between the " +
+		Description: "Turn #Zerodata on or off for a service, moving every one of its custom domains, or only the one given as domain, between the " +
 			"zero-rated and standard edges by DNS. Visitors on zero-rating mobile networks stop or start getting the " +
 			"domains free. It can't be changed again for a few minutes.",
 	}, handleSetServiceZeroData)
 	addTool(s, &mcp.Tool{
 		Name: "set-gateway-zerodata-headers",
-		Description: "Switch whether an HTTP gateway adds X-ZeroData-Zero-Rated (true or false) and X-ZeroData-Carrier " +
+		Description: "Switch whether an HTTP gateway adds X-Zerodata-Traffic (true or false) and X-Zerodata-Carrier " +
 			"(the visitor's mobile network, such as mtn_nigeria, or default) to every request it forwards, so its " +
 			"servers can count and limit each user's free data. Takes effect without a deploy.",
 	}, handleSetGatewayZeroDataHeaders)

@@ -52,7 +52,7 @@ type zeroDataUserUsageArgs struct {
 
 const zeroDataTokenFormat = "The backend signs a JWT per signed-in user with the private key: header " +
 	`{"alg":"EdDSA","typ":"JWT","kid":"<key ID>"}, claims {"sub":"<its own user ID, at most 128 bytes, not a phone ` +
-	`number or email>","iat":<now>,"exp":<at most 24 hours later>}. The app sends it in the X-ZeroData-Token header, ` +
+	`number or email>","iat":<now>,"exp":<at most 24 hours later>}. The app sends it in the X-Zerodata-Token header, ` +
 	"or as the zd_token cookie for page loads, images, video and websockets. Go backends can use the SDK's " +
 	"ZeroDataTokenSigner."
 
